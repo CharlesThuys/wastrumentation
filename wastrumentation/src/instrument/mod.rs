@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, HashMap};
 
 use wasabi_wasm::Code;
 use wasabi_wasm::FunctionType;
@@ -164,6 +164,14 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
         })
         .collect::<Result<Vec<HighLevelBody>, InstrumentationError>>()?;
 
+    let mut function_body_lengths = HashMap::new();
+    for target_function_idx in &target_indices {
+        let target_function = module.function(*target_function_idx);
+        if let Some(code) = target_function.code() {
+            function_body_lengths.insert(*target_function_idx, code.body.len() as i32);
+        }
+    }
+
     //  Install all tarps
     type TFn = fn(Idx<Function>) -> Box<dyn TransformationStrategy>;
     let traps_target_generators = [
@@ -289,6 +297,7 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
                     &target_indices_including_imports,
                     generic_import,
                     generic_export,
+                    &function_body_lengths,
                 )
             });
 

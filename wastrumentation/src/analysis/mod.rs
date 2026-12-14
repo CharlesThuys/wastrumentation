@@ -216,8 +216,8 @@ impl AnalysisInterface {
         (
             WasmExport {
                 name: FUNCTION_NAME_GENERIC_APPLY.into(),
-                // f_apply, instr_f_idx, argc, resc, sigv, sigtypv, code_present_serialized
-                args: vec![I32, I32, I32, I32, I32, I32, I32],
+                // f_apply, instr_f_idx, argc, resc, sigv, sigtypv, code_present_serialized, body_length
+                args: vec![I32, I32, I32, I32, I32, I32, I32, I32],
                 results: vec![],
             },
             WasmImport {

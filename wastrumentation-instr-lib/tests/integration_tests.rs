@@ -471,6 +471,115 @@ fn test_analysis_forward_pacalc() {
     declare_fns_from_wasm!(instance, store, _start [] []);
     wasm_call!(store, _start);
 }
+
+
+#[test]
+fn test_analysis_coverage_guiicons() {
+    const INPUT_PROGRAM_SOURCE: &str = r#"
+    #[no_mangle]
+    pub extern "C" fn g(a: i32, b: i32, c: i32, d: i32, e: i32) -> i32 {
+        a + b + c + d + e
+    }
+    #[no_mangle]
+    pub extern "C" fn h(a: i32, b: i32, c: i32) -> i32 {
+        a + b + c
+    }
+    "#;
+
+    const SOURCE: Source = Source::Rust(
+        INPUT_PROGRAM_SOURCE,
+        WasiSupport::Disabled,
+        Profile::Release,
+    );
+
+    /////////////
+    // COMPILE //
+    /////////////
+    let input_program = SOURCE.to_input_program();
+  
+    let mut store = Store::<()>::default();
+    let module = Module::from_binary(store.engine(), &input_program).unwrap();
+    let instance = Instance::new(&mut store, &module, &[]).unwrap();
+
+    declare_fns_from_wasm! {instance, store,
+        g [i32, i32, i32, i32, i32] [i32],
+    };
+
+    assert_eq!(wasm_call! {store, g, 1, 2, 3, 4, 5}, 15);
+
+
+    ////////////////
+    // INSTRUMENT //
+    ////////////////
+    let analysis_compiler = Compiler::setup_compiler().expect("Setup Rust compiler");
+    let instrumentation_compiler =
+        ASCompiler::setup_compiler().expect("Setup AssemblyScript compiler");
+
+    const PATH_INPUT_ANLYSIS: &str = "./tests/analyses/rust/coverage/Cargo.toml";
+    let source = Manifest(WasiSupport::Enabled, absolute(PATH_INPUT_ANLYSIS).unwrap());
+    let hooks = Hook::all_hooks();
+    let analysis = RustAnalysisSpec { source, hooks }.into();
+
+    let configuration = Configuration {
+        target_indices: None,
+        primary_selection: Some(PrimaryTarget::Analysis),
+    };
+
+    let wastrumenter = Wastrumenter::new(instrumentation_compiler.into(), analysis_compiler.into());
+    let wastrumented = wastrumenter
+        .wastrument(&input_program, analysis, &configuration)
+        .expect("Wastrumentation should succeed");
+
+    /////////////////////
+    // WASMTIME ENGINE //
+    /////////////////////
+
+    let stdout = wasmtime_wasi::p2::pipe::MemoryOutputPipe::new(usize::MAX);
+    let stderr = wasmtime_wasi::p2::pipe::MemoryOutputPipe::new(usize::MAX);
+
+    // Construct the wasm engine
+    let mut config = Config::new();
+    config
+        .wasm_backtrace(true)
+        .wasm_backtrace_details(wasmtime::WasmBacktraceDetails::Enable);
+    let engine = Engine::new(&config).unwrap();
+
+    // Add the WASI preview1 API to the linker (will be implemented in terms of the preview2 API)
+    let mut linker: Linker<WasiP1Ctx> = Linker::new(&engine);
+    preview1::add_to_linker_sync(&mut linker, |t| t).unwrap();
+
+    // Add capabilities (e.g. filesystem access) to the WASI preview2 context here.
+    // Here only stdio is inherited, but see docs of `WasiCtxBuilder` for more.
+    let wasi_ctx = WasiCtxBuilder::new()
+        .stdout(stdout.clone())
+        .stderr(stderr.clone())
+        .build_p1();
+
+    let mut store = Store::new(&engine, wasi_ctx);
+
+    // Note: This is a module built against the preview1 WASI API.
+    let module = Module::from_binary(&engine, &wastrumented).unwrap();
+
+    linker.module(&mut store, "main", &module).unwrap();
+
+    declare_fns_from_linker! { linker, store, "main",
+        g            [i32, i32, i32, i32, i32] [i32],
+        h            [i32, i32, i32] [i32],
+        get_body_lengths [i32] [i32],
+        get_body_count [   ] [i32],
+    };
+
+    assert_eq!(wasm_call! {store, get_body_lengths, 0}, 0);
+    assert_eq!(wasm_call! {store, get_body_count}, 0);
+    assert_eq!(wasm_call! {store, g, 1, 2, 3, 4, 5}, 15);
+    assert_eq!(wasm_call! {store, g, 1, 2, 3, 4, 5}, 15);
+    assert_eq!(wasm_call! {store, h, 1, 2, 3}, 6);
+    assert_eq!(wasm_call! {store, get_body_lengths, 0}, 3);
+    assert_eq!(wasm_call! {store, get_body_lengths, 5}, 6);
+    
+}
+
+
 /*
 #[test]
 fn test_analysis_logging() {

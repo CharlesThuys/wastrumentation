@@ -323,6 +323,7 @@ pub struct WasmFunction {
     pub instr_f_idx: i32,
     pub sigv: i32,
     pub code_present_serialized: i32,
+    pub body_length: i32,   
 }
 
 #[cfg(feature = "std")]
@@ -345,14 +346,15 @@ pub struct RuntimeValues {
 
 pub const CODE_IS_PRESENT: i32 = 0;
 pub const CODE_IS_IMPORT: i32 = 1;
-
+pub const BODY_LENGTH: i32 = 2;
 impl WasmFunction {
-    pub fn new(f_apply: i32, instr_f_idx: i32, sigv: i32, code_present_serialized: i32) -> Self {
+    pub fn new(f_apply: i32, instr_f_idx: i32, sigv: i32, code_present_serialized: i32, body_length: i32) -> Self {
         WasmFunction {
             f_apply,
             instr_f_idx,
             sigv,
             code_present_serialized,
+            body_length,
         }
     }
 
@@ -707,8 +709,9 @@ macro_rules! advice {
             sigv: i32,
             sigtypv: i32,
             code_present_serialized: i32,
+            body_length: i32,
         ) {
-            let $func_ident = WasmFunction::new(f_apply, instr_f_idx, sigv, code_present_serialized);
+            let $func_ident = WasmFunction::new(f_apply, instr_f_idx, sigv, code_present_serialized, body_length);
             let mut $args_ident = MutDynResults::new(argc, resc, sigv, sigtypv);
             let mut $ress_ident = MutDynArgs::new(argc, resc, sigv, sigtypv);
             $body

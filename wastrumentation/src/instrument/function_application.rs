@@ -34,6 +34,7 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
     pre_instrumentation_function_indices: &HashSet<Idx<Function>>,
     wasp_exported_generic_apply_trap: &WasmExport,
     wasp_imported_generic_apply_base: &WasmImport,
+    function_body_lengths: &std::collections::HashMap<Idx<Function>, i32>,
 ) -> Library<InstrumentationLanguage> {
     // 0. GENERATE GENERIC APPLY
     let generic_apply_index = module.add_function_import(
@@ -150,7 +151,9 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
         } else {
             CODE_IS_IMPORT
         }));
-
+        let body_length = Const(Val::I32(*function_body_lengths.get(&function_index).unwrap_or(&0)));
+        //println!("body length: {}", function_body_lengths.get(&function_index).unwrap_or(&0));
+        //println!("f_apply_table_index: {}, function_index: {:?}", apply_table_index, function_index);
         let mut instrumented_body = Vec::new();
         instrumented_body.extend(push_args_on_stack);
         instrumented_body.push(call_allocate_values_buffer);
@@ -166,6 +169,7 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
             local_get_stack_ptr(),             // sigv    : i32
             local_get_stack_types_ptr(),       // sigtypv : i32
             code_present_serialized,           // code_present_serialized : i32
+            body_length,                       // body_length : i32
             call_generic_apply,
         ]);
 
