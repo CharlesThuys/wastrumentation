@@ -4,9 +4,9 @@ use utils::*;
 use chrono::Utc;
 use std::{fs, io, time::Instant};
 
-const RUNS: u32 = 1;
+const RUNS: u32 = 20;
 const RESULT_DIR: &str = "results/";
-const BENCH_NAME: &str = "bertha-baselinetest-wasmr3-";
+const BENCH_NAME: &str = "bertha-baseline-forward-wasmr3-";
 
 fn main() -> io::Result<()> {
     let programs = load_programs()?;
@@ -29,6 +29,7 @@ fn main() -> io::Result<()> {
         // The complete WASM program as raw bytes.
         let program: Vec<u8> = fs::read(&program_path)?;
         let program_name = program_path.file_stem().unwrap().to_str().unwrap();
+        /*
         // Uninstrumented program_size
         println!("Benchmarking {} ({} bytes)", program_name, program.len());
         size_wtr.serialize(SizeResult {
@@ -66,7 +67,7 @@ fn main() -> io::Result<()> {
                 })?;
                 run_wtr.flush()?;
             }
-        }
+        }*/
         
         for analysis_path in &analyses {
             let analysis_name = analysis_path.file_stem().unwrap().to_str().unwrap();
@@ -78,7 +79,7 @@ fn main() -> io::Result<()> {
                         size_wtr.serialize(SizeResult {
                             bytes: instrumented.len() as u32,
                             program_name: program_name.to_string(),
-                            instrumentation: "instrumented".to_string(),
+                            instrumentation: "baseline".to_string(),
                             analysis_name: analysis_name.to_string(),
                             path_height: 0,
                             error: "".to_string(),
@@ -90,7 +91,7 @@ fn main() -> io::Result<()> {
                         size_wtr.serialize(SizeResult {
                             bytes: 0,
                             program_name: program_name.to_string(),
-                            instrumentation: "instrumented".to_string(),
+                            instrumentation: "baseline".to_string(),
                             analysis_name: analysis_name.to_string(),
                             path_height: 0,
                             error: err.to_string(),
