@@ -471,144 +471,24 @@ fn test_analysis_forward_pacalc() {
     declare_fns_from_wasm!(instance, store, _start [] []);
     wasm_call!(store, _start);
 }
-/*
+
 #[test]
-fn test_analysis_logging() {
-    const SOURCE: Source =
+fn test_coverage() {
+
+     const SOURCE: Source =
         Source::Rust(TAINT_INPUT_SOURCE, WasiSupport::Disabled, Profile::Release);
 
-    const EXPECTED_ANALYSIS_STDOUT: &str = indoc::indoc! { r#"
-    [ANALYSIS:] apply (pre) WasmFunction {
-        uninstr_idx: 0,
-        sig_pointer: 1179632,
-    }(RuntimeValues {
-        argc: 1,
-        resc: 1,
-        sigv: 1179632,
-        signature_types: [
-            I32,
-            I32,
-        ],
-    })
-    [ANALYSIS:] block pre [block_input_count: BlockInputCount(0), block_arity: BlockArity(0)], location: Location { instr_index: 0, funct_index: 0 }
-    [ANALYSIS:] local generic I32(
-        123,
-    ) @ LocalIndex(
-        0,
-    ) : Get, location: Location { instr_index: 0, funct_index: 1 }
-    [ANALYSIS:] br_if ParameterBrIfCondition(
-        123,
-    ) to ParameterBrIfLabel(
-        0,
-    ), location: Location { instr_index: 0, funct_index: 2 }
-    [ANALYSIS:] const_ generic I32(
-        0,
-    ), location: Location { instr_index: 0, funct_index: 6 }
-    [ANALYSIS:] const_ generic I32(
-        0,
-    ), location: Location { instr_index: 0, funct_index: 7 }
-    [ANALYSIS:] load generic I32Load @ (CONST LoadOffset(
-        1048576,
-    ) + LoadIndex(
-        0,
-    )) -> I32(
-        0,
-    ), location: Location { instr_index: 0, funct_index: 8 }
-    [ANALYSIS:] const_ generic I32(
-        4,
-    ), location: Location { instr_index: 0, funct_index: 9 }
-    [ANALYSIS:] binary generic I32Add I32(
-        0,
-    ) I32(
-        4,
-    ), location: Location { instr_index: 0, funct_index: 10 }
-    [ANALYSIS:] store generic I32Store @ (CONST StoreOffset(
-        1048576,
-    ) + StoreIndex(
-        0,
-    )) <- I32(
-        4,
-    ), location: Location { instr_index: 0, funct_index: 11 }
-    [ANALYSIS:] local generic I32(
-        123,
-    ) @ LocalIndex(
-        0,
-    ) : Get, location: Location { instr_index: 0, funct_index: 12 }
-    [ANALYSIS:] const_ generic I32(
-        20,
-    ), location: Location { instr_index: 0, funct_index: 13 }
-    [ANALYSIS:] binary generic I32Mul I32(
-        123,
-    ) I32(
-        20,
-    ), location: Location { instr_index: 0, funct_index: 14 }
-    [ANALYSIS:] const_ generic I32(
-        35,
-    ), location: Location { instr_index: 0, funct_index: 15 }
-    [ANALYSIS:] binary generic I32Add I32(
-        2460,
-    ) I32(
-        35,
-    ), location: Location { instr_index: 0, funct_index: 16 }
-    [ANALYSIS:] const_ generic I32(
-        1,
-    ), location: Location { instr_index: 0, funct_index: 17 }
-    [ANALYSIS:] binary generic I32ShrS I32(
-        2495,
-    ) I32(
-        1,
-    ), location: Location { instr_index: 0, funct_index: 18 }
-    [ANALYSIS:] local generic I32(
-        1247,
-    ) @ LocalIndex(
-        0,
-    ) : Tee, location: Location { instr_index: 0, funct_index: 19 }
-    [ANALYSIS:] local generic I32(
-        1247,
-    ) @ LocalIndex(
-        0,
-    ) : Get, location: Location { instr_index: 0, funct_index: 20 }
-    [ANALYSIS:] binary generic I32Mul I32(
-        1247,
-    ) I32(
-        1247,
-    ), location: Location { instr_index: 0, funct_index: 21 }
-    [ANALYSIS:] apply (post) WasmFunction {
-        uninstr_idx: 0,
-        sig_pointer: 1179632,
-    }(RuntimeValues {
-        argc: 1,
-        resc: 1,
-        sigv: 1179632,
-        signature_types: [
-            I32,
-            I32,
-        ],
-    }) = RuntimeValues {
-        argc: 1,
-        resc: 1,
-        sigv: 1179632,
-        signature_types: [
-            I32,
-            I32,
-        ],
-    }
-    "# };
-
+    // TODO: Currently this test is missing a misaligned memory read!
     //////////////////////////
     // COMPILE & INSTRUMENT //
     //////////////////////////
 
     let analysis_compiler = Compiler::setup_compiler().expect("Setup Rust compiler");
-    let instrumentation_compiler = Compiler::setup_compiler().expect("Setup Rust compiler");
+    let instrumentation_compiler =
+        ASCompiler::setup_compiler().expect("Setup AssemblyScript compiler");
 
-    let input_program = SOURCE.to_input_program();
-
-    let source = Manifest(
-        rust_to_wasm_compiler::WasiSupport::Enabled,
-        absolute("./tests/analyses/rust/logging/Cargo.toml").unwrap(),
-    );
-
+    const PATH_INPUT_ANLYSIS: &str = "./tests/analyses/rust/coverage/Cargo.toml";
+    let source = Manifest(WasiSupport::Disabled, absolute(PATH_INPUT_ANLYSIS).unwrap());
     let hooks = Hook::all_hooks();
     let analysis = RustAnalysisSpec { source, hooks }.into();
 
@@ -617,48 +497,76 @@ fn test_analysis_logging() {
         primary_selection: Some(PrimaryTarget::Analysis),
     };
 
+    let input_program = SOURCE.to_input_program();
     let wastrumenter = Wastrumenter::new(instrumentation_compiler.into(), analysis_compiler.into());
     let wastrumented = wastrumenter
         .wastrument(&input_program, analysis, &configuration)
         .expect("Wastrumentation should succeed");
 
-    /////////////////////
-    // WASMTIME ENGINE //
-    /////////////////////
-
-    let stdout = wasmtime_wasi::p2::pipe::MemoryOutputPipe::new(usize::MAX);
-    let stderr = wasmtime_wasi::p2::pipe::MemoryOutputPipe::new(usize::MAX);
-
-    // Construct the wasm engine
     let engine = Engine::default();
-
-    // Add the WASI preview1 API to the linker (will be implemented in terms of the preview2 API)
-    let mut linker: Linker<WasiP1Ctx> = Linker::new(&engine);
-    preview1::add_to_linker_sync(&mut linker, |t| t).unwrap();
-
-    // Add capabilities (e.g. filesystem access) to the WASI preview2 context here.
-    // Here only stdio is inherited, but see docs of `WasiCtxBuilder` for more.
-    let wasi_ctx = WasiCtxBuilder::new()
-        .stdout(stdout.clone())
-        .stderr(stderr.clone())
-        .build_p1();
-
-    let mut store = Store::new(&engine, wasi_ctx);
-
-    // Note: This is a module built against the preview1 WASI API.
+    let mut store = Store::<()>::new(&engine, ());
     let module = Module::from_binary(&engine, &wastrumented).unwrap();
+    let instance = Instance::new(&mut store, &module, &[]).unwrap();
 
-    linker.module(&mut store, "main", &module).unwrap();
-
-    // Get & invoke function
-    declare_fns_from_linker! {linker, store, "main", f [i32] [i32]}
-
-    assert_eq!(wasm_call!(store, f, 123), 1555009);
-
-    assert_eq!(
-        EXPECTED_ANALYSIS_STDOUT,
-        String::from_utf8_lossy(&stdout.contents())
+    // Fetch & Invoke
+    declare_fns_from_wasm!(instance, store, 
+        f [i32] [i32],
+        g [i32] [i32],
+        instruction_count [i32] [i32],
+        instruction_executed [i32, i32] [i32],
+        reset_coverage [] [],
     );
 
-    assert_eq!(wasm_call!(store, f, 0), 12345);
-}*/
+    println!("Initial instruction counts:");
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    }
+    wasm_call!(store, f, 0);
+    println!("After calling f(0)");
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    };
+    wasm_call!(store, g, 3);
+    println!("After calling g(3)");
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    }
+    wasm_call!(store, f, 5);
+    println!("After calling f(5)");
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    }
+    println!("Before resetting coverage");
+    
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    }
+    
+    wasm_call!(store, reset_coverage);
+    println!("After resetting coverage");
+    for k in 0..10 {
+        let n = wasm_call!(store, instruction_count, k);
+        if n > 0 { println!("function {k}: {n}"); }
+    }
+
+    println!("Instuction executed branch 0");
+    wasm_call!(store, f, 0);
+    for i in 0..25 {
+        let n = wasm_call!(store, instruction_executed, 0, i);
+        println!("function 0, instruction {i}: {n}");
+    }
+    wasm_call!(store, reset_coverage);
+    println!("Instuction executed branch 1");
+    wasm_call!(store, f, 5);
+    for i in 0..25 {
+        let n = wasm_call!(store, instruction_executed, 0, i);
+        println!("function 0, instruction {i}: {n}");
+    }
+    
+    
+}
