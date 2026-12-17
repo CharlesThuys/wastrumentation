@@ -58,28 +58,6 @@ pub fn execute_on_wasmtime(
     engine: &wasmtime::Engine,
     module: &wasmtime::Module,
 ) -> Result<Duration> {
-    /*
-    let mut config = Config::new();
-    config.wasm_backtrace_max_frames(Some(NonZeroUsize::new(100).unwrap()));
-    config.wasm_multi_memory(true);
-
-    let engine = Engine::new(&config)?;
-    let mut linker: Linker<WasiP1Ctx> = Linker::new(&engine);
-
-    preview1::add_to_linker_sync(&mut linker, |ctx| ctx)?;
-
-    let wasi_ctx = WasiCtxBuilder::new().inherit_stdio().build_p1();
-
-    let mut store = Store::new(&engine, wasi_ctx);
-    let module = Module::from_binary(store.engine(), program)?;
-    let instance = linker.instantiate(&mut store, &module)?;
-
-    let start_function = instance.get_typed_func::<(), ()>(&mut store, "_start")?;
-
-    let start_time = Instant::now();
-    start_function.call(&mut store, ())?;
-    Ok(Instant::now() - start_time)*/
-
     let mut store = Store::new(engine, ());
     let instance = Instance::new(&mut store, module, &[]).unwrap();
     let start_function = instance.get_typed_func::<(), ()>(&mut store, "_start")?;
@@ -191,7 +169,7 @@ pub fn load_programs() -> io::Result<Vec<PathBuf>> {
             let p = path.as_ref().unwrap();
             p.is_file()
                 // && PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
-                && p.file_stem().unwrap().to_str().unwrap() == "guiicons"
+                // && p.file_stem().unwrap().to_str().unwrap() == "guiicons"
                 && p.extension().unwrap() == "wasm"
         })
         .collect::<io::Result<Vec<_>>>()?;
@@ -240,7 +218,7 @@ pub fn instrument(
 
     let wastrumenter = Wastrumenter::new(in_comp, an_comp);
     let analysis_file = format!(
-        "/Users/charles/Documents/wastrumentation/wastrumentation-instr-lib/tests/analyses/rust/{analysis}/target/wasm32-unknown-unknown/release/{analysis}.wasm"
+        "/home/CT000015/builds/cargo/wasm32-unknown-unknown/release/{analysis}.wasm"
     );
     let forward_analysis = fs::read(&analysis_file).unwrap();
 
