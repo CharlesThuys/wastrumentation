@@ -318,6 +318,20 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
         ],
     );
 
+    // Generate 'get_instrumentation'
+    let get_instrumentation = module.add_function(
+        FunctionType::new(&[ValType::I32], &[ValType::I32]),
+        vec![],
+        vec![
+            Local(LocalOp::Get, 0_usize.into()), // f_idx
+            Instr::Load(
+                LoadOp::I32Load8U,
+                Memarg::default_with_index(LoadOp::I32Load8U, flag_memory_index),
+            ),
+            End,
+        ],
+    );
+
     module
         .function_mut(set_f_instrumentation)
         .export
@@ -327,6 +341,11 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
         .function_mut(set_instrumentation)
         .export
         .push(wasp_imported_set_instrumentation.name.to_string());
+
+    module
+        .function_mut(get_instrumentation)
+        .export
+        .push("get_instrumentation".to_owned());
 
     // Initiate flags at module instance
     let start_idx = match module.start {

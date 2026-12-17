@@ -3,6 +3,17 @@ use std::{cell::RefCell, collections::{HashMap, HashSet}};
 
 thread_local! {
     static SEEN_LOCATIONS: RefCell<HashMap<u32, HashSet<u32>>> = RefCell::default();
+    static PATHS_TAKEN: RefCell<HashMap<(u32, u32), HashSet<u32>>> = RefCell::default();
+    static HAS_TABLE: RefCell<HashSet<u32>> = RefCell::default();
+}
+
+fn record_path(location: Location, continuation: i32) {
+    PATHS_TAKEN.with(|paths| {
+        paths.borrow_mut()
+            .entry((location.function_index() as u32, location.instruction_index() as u32))
+            .or_default()
+            .insert(continuation as u32);
+    });
 }
 
 fn record(location: Location) {
@@ -34,6 +45,22 @@ pub extern "C" fn instruction_executed(f: u32, i: u32) -> u32 {
     })
 }
 
+#[no_mangle]
+pub extern "C" fn paths_taken(f: u32, i: u32) -> u32 {
+    PATHS_TAKEN.with(|paths| {
+        paths.borrow()
+            .get(&(f, i))
+            .map(|s| s.len() as u32)
+            .unwrap_or(0)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn path_seen(f: u32, i: u32, outcome: u32) -> u32 {
+    PATHS_TAKEN.with(|p| {
+        p.borrow().get(&(f, i)).is_some_and(|s| s.contains(&outcome)) as u32
+    })
+}
 
 #[no_mangle]
 pub extern "C" fn reset_coverage() {
@@ -41,13 +68,31 @@ pub extern "C" fn reset_coverage() {
         seen.borrow_mut()
             .clear();
     });
+    PATHS_TAKEN.with(|paths| {
+        paths.borrow_mut()
+            .clear();
+    });
 }
 
+fn check_disable_instrumentation(f: u32) -> bool {
+    if HAS_TABLE.with(|s| s.borrow().contains(&f)) {
+        return false;
+    }
+    PATHS_TAKEN.with(|p| {
+        p.borrow()
+            .iter()
+            .filter(|((func, _), _)| *func == f)
+            .all(|(_, outcomes)| outcomes.len() == 2)
+    })
+}
 
 advice! { apply (function : WasmFunction, args : MutDynArgs, ress : MutDynResults) {
         let _ = args;
         let _ = ress;
         function.apply();
+        if check_disable_instrumentation(function.instr_f_idx as u32) {
+            function.set_instrumentation(false);
+        }
     }
 }
 
@@ -61,6 +106,7 @@ advice! { if_then_else (
         let _ = if_then_else_arity;
         let _ = location;
         record(location);
+        record_path(location, path_continuation.value());
         path_continuation
     }
 }
@@ -83,6 +129,7 @@ advice! { if_then (
         let _ = if_then_arity;
         let _ = location;
         record(location);
+        record_path(location, path_continuation.value());
         path_continuation
     }
 }
@@ -113,6 +160,7 @@ advice! { br_if (
         let _ = target_label;
         let _ = location;
         record(location);
+        record_path(location, path_continuation.value());
         path_continuation
     }
 }
@@ -127,6 +175,8 @@ advice! { br_table (
         let _ = branch_table_default;
         let _ = location;
         record(location);
+        // record_path(location, branch_table_target.target());
+        HAS_TABLE.with(|s| { s.borrow_mut().insert(location.function_index() as u32); });
         branch_table_target
     }
 }

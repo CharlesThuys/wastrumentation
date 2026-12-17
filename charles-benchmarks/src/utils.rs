@@ -29,7 +29,7 @@ pub static PROGRAM_DIR: &str = "input-programs/wasm-r3-bench";
 pub static ANALYSES_DIR: &str = "input-analyses/";
 
 // const PROGRAMS: [&str; 2] = ["factorial", "rfxgen"];
-const ANALYSES: [&str; 1] = ["forward"]; // , "pure-functions-memoization",  "signatures-check",
+const ANALYSES: [&str; 1] = ["coverage"]; // , "pure-functions-memoization",  "signatures-check",
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct BenchmarkResult {

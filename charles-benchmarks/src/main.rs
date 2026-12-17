@@ -4,9 +4,9 @@ use utils::*;
 use chrono::Utc;
 use std::{fs, io, time::Instant};
 
-const RUNS: u32 = 20;
+const RUNS: u32 = 2;
 const RESULT_DIR: &str = "results/";
-const BENCH_NAME: &str = "bertha-toggle-forward-wasmr3-";
+const BENCH_NAME: &str = "bertha-test-pre-toggle-coverage-test-wasmr3-";
 
 fn main() -> io::Result<()> {
     let programs = load_programs()?;

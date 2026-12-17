@@ -500,6 +500,7 @@ fn test_coverage() {
     let configuration = Configuration {
         target_indices: None,
         primary_selection: Some(PrimaryTarget::Analysis),
+        start_disabled: false,
     };
 
     let input_program = SOURCE.to_input_program();
@@ -520,7 +521,15 @@ fn test_coverage() {
         instruction_count [i32] [i32],
         instruction_executed [i32, i32] [i32],
         reset_coverage [] [],
+        paths_taken [i32, i32] [i32],
+        get_instrumentation [i32] [i32],
     );
+
+    println!("Instrumentation status for functions");
+    for i in 0..5 {
+        let n = wasm_call!(store, get_instrumentation, i);
+        println!("function {i}: {n}");
+    }
 
     println!("Initial instruction counts:");
     for k in 0..10 {
@@ -533,18 +542,36 @@ fn test_coverage() {
         let n = wasm_call!(store, instruction_count, k);
         if n > 0 { println!("function {k}: {n}"); }
     };
-    wasm_call!(store, g, 3);
+    println!("Instrumentation status for functions");
+    for i in 0..5 {
+        let n = wasm_call!(store, get_instrumentation, i);
+        println!("function {i}: {n}");
+    }
+
+    // wasm_call!(store, g, 3);
     println!("After calling g(3)");
     for k in 0..10 {
         let n = wasm_call!(store, instruction_count, k);
         if n > 0 { println!("function {k}: {n}"); }
     }
+    println!("Instrumentation status for functions");
+    for i in 0..5 {
+        let n = wasm_call!(store, get_instrumentation, i);
+        println!("function {i}: {n}");
+    }
+
     wasm_call!(store, f, 5);
     println!("After calling f(5)");
     for k in 0..10 {
         let n = wasm_call!(store, instruction_count, k);
         if n > 0 { println!("function {k}: {n}"); }
     }
+    println!("Instrumentation status for functions");
+    for i in 0..5 {
+        let n = wasm_call!(store, get_instrumentation, i);
+        println!("function {i}: {n}");
+    }
+
     println!("Before resetting coverage");
     
     for k in 0..10 {
@@ -559,19 +586,32 @@ fn test_coverage() {
         if n > 0 { println!("function {k}: {n}"); }
     }
 
-    println!("Instuction executed branch 0");
+    println!("Paths taken for function 0");
+    for i in 0..22 {
+        let n = wasm_call!(store, paths_taken, 0, i);
+        if n > 0 { println!("function 0, instruction {i}: {n}"); }
+    }
+
     wasm_call!(store, f, 0);
-    for i in 0..25 {
+    /*for i in 0..22 {
         let n = wasm_call!(store, instruction_executed, 0, i);
         println!("function 0, instruction {i}: {n}");
+    }*/
+    println!("Paths taken for function 0: arg 0");
+    for i in 0..22 {
+        let n = wasm_call!(store, paths_taken, 0, i);
+        if n > 0 { println!("function 0, instruction {i}: {n}"); }
     }
-    wasm_call!(store, reset_coverage);
-    println!("Instuction executed branch 1");
+
+
     wasm_call!(store, f, 5);
-    for i in 0..25 {
+    /*for i in 0..22 {
         let n = wasm_call!(store, instruction_executed, 0, i);
         println!("function 0, instruction {i}: {n}");
-    }
-    
-    
+    }*/
+    println!("Paths taken for function 0: arg 5");
+    for i in 0..22 {
+        let n = wasm_call!(store, paths_taken, 0, i);
+        if n > 0 { println!("function 0, instruction {i}: {n}"); }
+    }    
 }
