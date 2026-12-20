@@ -131,8 +131,11 @@ pub fn run_bench(
         "wizard" => {
             for run in 0..runs {
                 let result = to_result(execute_on_wizard(program), run);
-                writer.serialize(result)?;
+                writer.serialize(&result)?;
                 writer.flush()?;
+                if result.duration_ms > 1000000 && run >= 9 {
+                    break;
+                }
             }
             Ok(())
         }
@@ -143,8 +146,11 @@ pub fn run_bench(
             let module = Module::from_binary(&engine, program)?;
             for run in 0..runs {
                 let result = to_result(execute_on_wasmtime(&engine, &module), run);
-                writer.serialize(result)?;
+                writer.serialize(&result)?;
                 writer.flush()?;
+                if result.duration_ms > 1000000 && run >= 9 {
+                    break;
+                }
             }
             Ok(())
         }
@@ -152,9 +158,13 @@ pub fn run_bench(
             let engine = wasmer::Engine::default();
             let module = wasmer::Module::from_binary(&engine, program)?;
             for run in 0..runs {
-                let result = to_result(execute_on_wasmer(&engine, &module), run);
-                writer.serialize(result)?;
+                let result = to_result(execute_on_wasmer(&engine, &module), run);        
+                writer.serialize(&result)?;
                 writer.flush()?;
+                if result.duration_ms > 1000000 && run >= 9 {
+                    break;
+                }
+                
             }
             Ok(())
         }
@@ -168,7 +178,7 @@ pub fn load_programs() -> io::Result<Vec<PathBuf>> {
         .filter(|path| {
             let p = path.as_ref().unwrap();
             p.is_file()
-                // && PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
+                && !PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
                 // && p.file_stem().unwrap().to_str().unwrap() == "guiicons"
                 && p.extension().unwrap() == "wasm"
         })
@@ -201,6 +211,7 @@ pub fn instrument(input_program: &[u8], analysis: &str, disable: bool) -> Result
             ),
         ),
         ("forward", ("rust_all_hooks_analysis", Hook::all_hooks())),
+        ("coverage", ("rust_all_hooks_analysis", Hook::all_hooks())),
         (
             "forward-on-off",
             ("rust_all_hooks_analysis_on_off", Hook::all_hooks()),
