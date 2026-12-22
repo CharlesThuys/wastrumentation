@@ -4,9 +4,9 @@ use utils::*;
 use chrono::Utc;
 use std::{fs, io, time::Instant};
 
-const RUNS: u32 = 2;
+const RUNS: u32 = 20;
 const RESULT_DIR: &str = "results/";
-const BENCH_NAME: &str = "bertha-test-pre-toggle-coverage-test-wasmr3-";
+const BENCH_NAME: &str = "bertha-toggle-coverage-wasmr3-";
 
 fn main() -> io::Result<()> {
     let programs = load_programs()?;
@@ -74,7 +74,7 @@ fn main() -> io::Result<()> {
         for analysis_path in &analyses {
             let analysis_name = analysis_path.file_stem().unwrap().to_str().unwrap();
 
-            let disabled = instrument(&program, analysis_name, true).unwrap();
+            // let disabled = instrument(&program, analysis_name, true).unwrap();
 
             let enabled =
                 match instrument(&program, analysis_name, false) {
@@ -107,7 +107,7 @@ fn main() -> io::Result<()> {
             for platform in platforms {
                 for (instrumentation, bench_program) in [
                     ("enabled", &enabled),
-                    ("disabled", &disabled),
+                    // ("disabled", &disabled),
                 ] {
                     println!("Benchmarking {program_name} on {platform} ({instrumentation})");
                     if let Err(err) = run_bench(

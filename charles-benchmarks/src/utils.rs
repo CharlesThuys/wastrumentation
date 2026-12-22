@@ -178,7 +178,7 @@ pub fn load_programs() -> io::Result<Vec<PathBuf>> {
         .filter(|path| {
             let p = path.as_ref().unwrap();
             p.is_file()
-                && !PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
+                // && !PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
                 // && p.file_stem().unwrap().to_str().unwrap() == "guiicons"
                 && p.extension().unwrap() == "wasm"
         })
