@@ -1,0 +1,11 @@
+duration_ms,duration_ns,program_name,instrumentation,analysis_name,run,path_height,error,platform
+2163130,2163130430627,fib,baseline,coverage,0,0,,wasmer
+2163090,2163090862458,fib,baseline,coverage,1,0,,wasmer
+2163717,2163717072236,fib,baseline,coverage,2,0,,wasmer
+2163051,2163051833355,fib,baseline,coverage,3,0,,wasmer
+2163090,2163090111589,fib,baseline,coverage,4,0,,wasmer
+2163724,2163724625889,fib,baseline,coverage,5,0,,wasmer
+2163062,2163062859270,fib,baseline,coverage,6,0,,wasmer
+2163079,2163079294591,fib,baseline,coverage,7,0,,wasmer
+2163676,2163676550456,fib,baseline,coverage,8,0,,wasmer
+2163016,2163016276203,fib,baseline,coverage,9,0,,wasmer

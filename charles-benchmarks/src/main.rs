@@ -13,6 +13,8 @@ const BENCH_NAME: &str = "bertha-call-graph-wasmr3-";
 fn main() -> io::Result<()> {
     let programs = load_programs()?;
     let analyses = load_analyses()?;
+    println!("Loaded programs: {:?}", programs);
+    println!("Loaded analyses: {:?}", analyses);
     let platforms = ["wasmtime", "wasmer"]; //, "wizeng"];
 
     let time = Utc::now();
