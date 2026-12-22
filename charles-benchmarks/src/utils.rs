@@ -28,8 +28,9 @@ use wasmtime_wasi::p1::{self as preview1, WasiP1Ctx};
 pub static PROGRAM_DIR: &str = "input-programs/wasm-r3-bench";
 pub static ANALYSES_DIR: &str = "input-analyses/";
 
-// const PROGRAMS: [&str; 2] = ["factorial", "rfxgen"];
-const ANALYSES: [&str; 1] = ["coverage"]; // , "pure-functions-memoization",  "signatures-check",
+const PROGRAMS: [&str; 15] = ["jsc", "mandelbrot", "multiplyDouble", "multiplyInt", "pacalc", "parquet", "pathfinding", "rfxgen", "rguilayout", "rguistyler", "riconpacker", "rtexpacker", "rtexviewer", "sandspiel", "sqlgui"];
+
+const ANALYSES: [&str; 1] = ["forward"]; // , "pure-functions-memoization",  "signatures-check",
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct BenchmarkResult {
@@ -178,7 +179,7 @@ pub fn load_programs() -> io::Result<Vec<PathBuf>> {
         .filter(|path| {
             let p = path.as_ref().unwrap();
             p.is_file()
-                // && !PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
+                && PROGRAMS.contains(&p.file_stem().unwrap().to_str().unwrap())
                 // && p.file_stem().unwrap().to_str().unwrap() == "guiicons"
                 && p.extension().unwrap() == "wasm"
         })

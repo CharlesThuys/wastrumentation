@@ -68,7 +68,7 @@ pub fn instrument<InstrumentationLanguage: LibGeneratable>(
 
     // 1 page = 65,536 bytes. Each function flag takes 1 byte.
     let required_pages_bytes = program_function_count.div_ceil(65536) as u32;
-    let required_pages_u32 = program_function_count.div_ceil(65536 * 4) as u32;
+    let required_pages_u32 = (program_function_count * 4).div_ceil(65536) as u32;
 
     // Create new memory for flags
     let mut flag_memory = Memory::new(Limits {

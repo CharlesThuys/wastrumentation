@@ -6,7 +6,7 @@ use call_graph_analysis::{call_graph, graph_algo};
 use chrono::Utc;
 use std::{fs, io, time::Instant};
 
-const RUNS: u32 = 20;
+const RUNS: u32 = 10;
 const RESULT_DIR: &str = "results/";
 const BENCH_NAME: &str = "bertha-call-graph-wasmr3-";
 

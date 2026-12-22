@@ -487,8 +487,6 @@ fn test_coverage() {
 
      const SOURCE: Source =
         Source::Rust(TAINT_INPUT_SOURCE, WasiSupport::Disabled, Profile::Release);
-
-    // TODO: Currently this test is missing a misaligned memory read!
     //////////////////////////
     // COMPILE & INSTRUMENT //
     //////////////////////////
@@ -506,6 +504,7 @@ fn test_coverage() {
         target_indices: None,
         primary_selection: Some(PrimaryTarget::Analysis),
         start_disabled: false,
+        path_height: None,
     };
 
     let input_program = SOURCE.to_input_program();
